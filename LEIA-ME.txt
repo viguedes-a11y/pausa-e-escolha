@@ -1,4 +1,16 @@
-PAUSA & ESCOLHA v1.1 - CORREÇÃO DE TELA EM BRANCO
+PAUSA & ESCOLHA v2.0
+
+O QUE MUDOU NA VERSÃO 2.0 (alinhada ao Guia Completo v1.0):
+- Tela inicial com três caminhos: Bateu o impulso (cinco passos), Já comecei a comer (guia de perguntas) e Acabei de ter um episódio.
+- Meu dia: plano do dia com aviso de intervalos longos e registro (hora, o que comeu, onde e com quem, intensidade de * a ***, como estava).
+- Ferramentas: as 13 ferramentas do guia, com o capítulo de cada uma.
+- Minhas listas: atividades divididas em distração e conforto, com a pergunta "ajudou?".
+- Cartões com três partes (pensamento, resposta e próximo passo possível) e a ferramenta para examinar um pensamento.
+- Planos para momentos difíceis, situações de risco (com lembrete no dia), resolução de problemas e continuidade.
+- Teste "O quanto o corpo manda na sua vida?", releitura da semana e "Percebi que / Vou experimentar".
+- Os dados da versão 1 são aproveitados automaticamente: os planos antigos viram planos para situações de risco, e as descobertas viram "Percebi que".
+
+COMO ABRIR (SE A PÁGINA ESTIVER EM BRANCO)
 
 SE A PÁGINA ESTAVA BRANCA:
 1. Não abra o HTML na pré-visualização do ChatGPT, Drive ou WhatsApp; esses leitores podem bloquear os scripts.
