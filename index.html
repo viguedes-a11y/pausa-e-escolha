@@ -267,7 +267,7 @@ function home(){const today=todayYmd();const next=nextSlotToday();const planned=
  ${risks.map(r=>`<button class="notice rose reminder" data-go="risk-form" data-id="${h(r.id)}">${ic('sun',18)}<span><strong>Hoje: ${h(r.situation)}</strong>Releia o seu plano antes da situação.</span></button>`).join('')}
  <div class="kicker home-kicker">UM PASSO DE CADA VEZ</div>
  <h1 class="home-q">O que está acontecendo agora?</h1>
- <div class="now-paths">${pathCard('impulse','Bateu o impulso','calm','Pare, sinta, pergunte, escreva, escolha.','row')}${pathCard('during','Estou no meio de um episódio de compulsão','journal','Algumas perguntas, se você conseguir. “Não sei” também vale.','row')}${pathCard('after','Acabei de ter um episódio','heart','Acolher primeiro. Sem compensar.','row')}</div>
+ <div class="now-paths">${pathCard('impulse','Bateu o impulso','calm','Pare, sinta, pergunte, escreva, escolha.','row')}${pathCard('during','Estou no meio de um episódio de compulsão','journal','Algumas perguntas para se acalmar e se autoconhecer.','row')}${pathCard('after','Acabei de ter um episódio','heart','Acolher primeiro. Sem compensar.','row')}</div>
  <div class="subheading">Meu dia</div>
  <div class="card padded day-card"><p>${line}</p><div class="btn-row"><button class="btn small" data-act="record-now">${ic('pencil',15)} Anotar agora</button><button class="btn small outline" data-act="day-today-go">${ic('calendar',15)} ${planned?'Ver meu dia':'Combinar os horários'}</button></div></div>
  <div class="subheading">Para os dias mais calmos</div>
