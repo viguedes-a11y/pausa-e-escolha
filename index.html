@@ -57,6 +57,7 @@ details.example p{font-size:13px;color:var(--muted);margin:10px 0 0}
 .seg-wide{overflow-x:auto;max-width:100%}.seg-wide button{white-space:nowrap;padding:9px 10px}
 @media(max-width:560px){.slot-row{grid-template-columns:minmax(0,1fr) 132px;padding-bottom:10px;border-bottom:1px solid var(--border)}.slot-row .slot-food{grid-column:1/-1}.home-q{font-size:25px}.path-card.row .path-title{font-size:16px}.toolbar .seg-wide{width:100%}}
 .plan-lines{display:grid}.plan-line{display:flex;gap:12px;align-items:baseline;font-size:14px;padding:7px 0;border-bottom:1px solid var(--border)}.plan-line:last-child{border-bottom:0}.plan-time{min-width:48px;font-weight:750;color:var(--forest);font-variant-numeric:tabular-nums}.plan-what{flex:1;min-width:0}.plan-line.is-next .plan-what strong{color:var(--terra)}
+.mind-orb{width:120px;height:120px;margin:8px auto 18px;color:#385c49}.mind-orb.on{animation:mindpulse 6s ease-in-out infinite}@keyframes mindpulse{0%,100%{transform:scale(.94)}50%{transform:scale(1.08)}}.mind-phrase{font-family:var(--display);font-size:24px;line-height:1.3;font-weight:650;color:var(--forest);min-height:2.6em;display:grid;place-items:center;text-wrap:balance;transition:opacity .5s}.mind-phrase.fade{opacity:0}
 </style></head>
 <body><div id="app"><main class="boot-fallback" style="max-width:480px;margin:10vh auto;padding:28px 24px;border:1px solid #dce6dd;border-radius:20px;background:#fffefa;color:#253b34;font-family:system-ui,Arial,sans-serif;box-shadow:0 10px 30px #24382d0c"><div style="font-size:30px;margin-bottom:10px">✿</div><h1 style="font-size:24px;margin:0 0 10px">Pausa &amp; Escolha</h1><p style="font-size:16px;line-height:1.6">Estamos tentando abrir o aplicativo.</p><p style="font-size:14px;line-height:1.6">Se esta mensagem continuar aparecendo, abra o endereço diretamente no <strong>Safari</strong> ou <strong>Chrome</strong>, não na visualização de arquivos do ChatGPT ou de outro aplicativo.</p><p style="font-size:13px;line-height:1.55;color:#526c65">Se você baixou os arquivos, publique a pasta completa (com <strong>index.html</strong>) em uma hospedagem HTTPS. O arquivo HTML sozinho pode não funcionar em alguns visualizadores.</p></main></div><div id="toast" role="status" class="toast hidden" aria-live="polite"></div><script>
 (function(){
@@ -131,6 +132,8 @@ const GUIDE_QUESTIONS=[
 ];
 const SLOT_LABELS=['Café da manhã','Lanche','Almoço','Lanche','Jantar','Lanche'];
 const SLOT_EXAMPLE=['09:00','11:00','13:00','16:00','19:00','20:00'];
+const MINDFUL_PHRASES=['Sente-se e olhe para o prato.','Como está a fome agora, de 0 a 10?','Coma devagar.','Mastigue várias vezes.','Sinta o sabor.','Perceba a textura.','Sinta o cheiro da comida.','Apoie os talheres entre uma garfada e outra.','Repare se o gosto está mudando.','Respire com calma.','Não há pressa.','Saboreie esta garfada.','Faça uma pausa. Como está a fome agora?','A satisfação está chegando?','Perceba como o corpo está se sentindo.'];
+const MINDFUL_SECONDS=12;
 const BODY_TEST=['Um comentário sobre a minha aparência consegue estragar o meu dia.','Meu humor muda de acordo com o que vejo no espelho ou na balança.','Deixo de ir a lugares ou de fazer coisas por causa do meu corpo.','Escolho a roupa pensando em esconder o corpo, e não no que eu gosto.','Quando como algo que considero “errado”, me sinto pior como pessoa.','Comparo o meu corpo com o de outras mulheres quase sem perceber.','Penso que a minha vida vai começar de verdade quando eu emagrecer.','Quando me avalio como pessoa, a primeira coisa em que penso é o meu corpo.'];
 const BODY_OPTS=['Quase nunca','Às vezes','Quase sempre'];
 const TOOLS=[
@@ -233,12 +236,15 @@ function newDur(){return{i:-1,a:GUIDE_QUESTIONS.map(()=>''),saved:false}}
 function newAft(){return{stage:'acolha',what:'',felt:'',next:''}}
 const UI={page:'home',editingId:null,listTab:'explore',filtersOpen:false,category:CATEGORIES[0],query:'',duration:'all',energy:'all',place:'all',expanded:null,expandedJ:null,cardFilter:'all',cardsTab:'all',day:todayYmd(),imp:newImp(),dur:newDur(),aft:newAft(),prefill:null,breathSeconds:60};
 let ticker=null;
-function stopTicker(){if(ticker){clearInterval(ticker);ticker=null}}
+let wakeLock=null;
+function releaseWake(){if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null}}
+function stopTicker(){if(ticker){clearInterval(ticker);ticker=null}releaseWake()}
 function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.remove('hidden');clearTimeout(toast._id);toast._id=setTimeout(()=>el.classList.add('hidden'),2900)}
 function navigate(page){stopTicker();UI.page=page;
  if(page==='impulse')UI.imp=newImp();
  if(page==='during')UI.dur=newDur();
  if(page==='after')UI.aft=newAft();
+ if(page==='mindful'){UI.mindI=0;UI.mindElapsed=0}
  render();window.scrollTo({top:0,behavior:'instant'})}
 function rerender(){render();window.scrollTo({top:0,behavior:'instant'})}
 
@@ -348,7 +354,7 @@ function recordForm(){const r=store.records.find(x=>x.id===UI.editingId)||Object
  <div class="field"><label class="label" for="rec-state">Como eu estava</label><textarea id="rec-state" class="textarea" name="state" maxlength="1500" placeholder="O que aconteceu antes, o que senti e pensei, se percebi fome ou saciedade">${h(r.state)}</textarea></div>
  <div class="field" style="max-width:240px"><label class="label" for="rec-hunger">Fome antes de comer (opcional)</label><select id="rec-hunger" class="select" name="hunger"><option value="">Não observei</option>${Array.from({length:11},(_,i)=>`<option value="${i}" ${String(r.hunger)===String(i)?'selected':''}>${i}${i===0?' · nenhuma':i===10?' · muita':''}</option>`).join('')}</select><div class="field-help">É só observação, não é regra nem prova.</div></div>
  <div class="btn-row"><button class="btn" type="submit">${ic('check',16)} Salvar</button><button class="btn secondary" type="button" data-go="today">Cancelar</button></div></form></div></section>`}
-function mindful(){return `<section>${back('today')}${header('Atenção plena à mesa','Prestar atenção, sem julgamento, ao que está acontecendo agora: o gosto, a textura, o cheiro e os sinais do corpo.','CAPÍTULO 4')}<div class="card padded"><ol class="steps-list">
+function mindful(){return `<section>${back('today')}${header('Atenção plena à mesa','Prestar atenção, sem julgamento, ao que está acontecendo agora: o gosto, a textura, o cheiro e os sinais do corpo.','CAPÍTULO 4')}<div class="card padded mind-card" style="margin-bottom:14px"><div class="step-count">Companhia para a refeição</div><p class="section-note">Toque em começar quando se sentar para comer. A cada poucos segundos aparece uma frase para lembrar você de ir devagar. Use só esta tela e deixe o resto do celular de lado.</p><div class="breath-area" style="padding:6px 8px 18px"><div class="breath-orb mind-orb" id="mind-orb">${ic('leaf',34)}</div><div class="mind-phrase" id="mind-phrase" aria-live="polite">${h(MINDFUL_PHRASES[UI.mindI||0])}</div><div class="breath-progress" id="mind-meta">As frases mudam sozinhas. Pare quando quiser.</div></div><div class="btn-row" style="justify-content:center"><button class="btn" data-act="mind-toggle" id="mind-button">${ic('utensils',16)} Começar</button><button class="btn secondary" data-act="mind-next">Próxima frase</button></div></div><div class="card padded"><ol class="steps-list">
  <li>Coma sentada, à mesa e com a comida no prato. Se puder, capriche: uma mesa bonita transforma a refeição num momento seu. Deixe o celular longe e a televisão desligada.</li>
  <li>Antes de começar, observe a fome numa escala de 0 (nenhuma) a 10 (muita). É só observação, não é regra nem prova.</li>
  <li>Coma as primeiras garfadas devagar, prestando atenção no gosto.</li>
@@ -528,6 +534,15 @@ function clearData(){if(!window.confirm('Apagar todos os registros pessoais, pla
 function exportData(){const pkg={app:'Pausa & Escolha',version:2,exportedAt:new Date().toISOString(),data:store};const blob=new Blob([JSON.stringify(pkg,null,2)],{type:'application/json;charset=utf-8'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='pausa-escolha-backup-'+todayYmd()+'.json';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),800);toast('Backup preparado. Guarde o arquivo em local privado.')}
 async function importData(file){if(!file)return;if(file.size>5_000_000){toast('Arquivo muito grande. Limite: 5 MB.');return}try{const pkg=JSON.parse(await file.text());if(!pkg||pkg.app!=='Pausa & Escolha'||![1,2].includes(pkg.version)||!pkg.data){toast('Este arquivo não é um backup válido do Pausa & Escolha.');return}if(!window.confirm('Importar este backup e SUBSTITUIR os dados atuais deste navegador?'))return;store=normalizeStore(pkg.data);save();navigate('space');toast('Backup importado. Confira seus registros.')}catch(e){toast('Não foi possível importar. Verifique o arquivo.')}}
 function startBreath(){if(ticker){stopTicker();const b=document.getElementById('breath-button');if(b)b.innerHTML=ic('calm',16)+' Continuar';return}let left=UI.breathSeconds>0?UI.breathSeconds:60;const b=document.getElementById('breath-button');if(b)b.innerHTML=ic('check',16)+' Pausar';ticker=setInterval(()=>{if(UI.page!=='impulse'||UI.imp.stage!=='pare'){stopTicker();return}left--;UI.breathSeconds=left;const orb=document.getElementById('breath-orb');const rem=document.getElementById('breath-remaining');if(orb){orb.className='breath-orb '+(left%10>=6?'in':'out');orb.textContent=left%10>=6?'Inspire, se confortável':'Expire suavemente'}if(rem)rem.textContent=`${left} segundos · siga no seu ritmo`;if(left<=0){stopTicker();UI.breathSeconds=60;if(orb){orb.textContent='Fim da pausa';orb.className='breath-orb'}if(rem)rem.textContent='Você pode seguir para o próximo passo.';if(b)b.innerHTML=ic('refresh',16)+' Recomeçar'}},1000)}
+function mindShow(i){UI.mindI=i;const el=document.getElementById('mind-phrase');if(!el)return;el.classList.add('fade');setTimeout(()=>{el.textContent=MINDFUL_PHRASES[i];el.classList.remove('fade')},500)}
+function mindNext(){const i=UI.mindI||0;mindShow(i+1>=MINDFUL_PHRASES.length?2:i+1)}
+function startMindful(){const b=document.getElementById('mind-button');const orb=document.getElementById('mind-orb');const meta=document.getElementById('mind-meta');
+ if(ticker){stopTicker();if(orb)orb.classList.remove('on');if(b)b.innerHTML=ic('utensils',16)+' Continuar';if(meta)meta.textContent='Em pausa. Toque em continuar quando quiser.';return}
+ const start=Date.now()-(UI.mindElapsed||0);if(orb)orb.classList.add('on');if(b)b.innerHTML=ic('check',16)+' Pausar';
+ const showMeta=()=>{UI.mindElapsed=Date.now()-start;const m=Math.floor(UI.mindElapsed/60000);if(meta)meta.textContent=m<1?'Começando a refeição':m===1?'1 minuto de refeição':`${m} minutos de refeição`};
+ showMeta();
+ try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>{wakeLock=w}).catch(()=>{})}catch{}
+ ticker=setInterval(()=>{if(UI.page!=='mindful'){stopTicker();return}mindNext();showMeta()},MINDFUL_SECONDS*1000)}
 const DEL_LABEL={records:'esta anotação do registro',journal:'este registro do diário',riskPlans:'este plano',problems:'este problema',wins:'esta anotação',feedback:'esta observação',bodyTests:'estas respostas do teste'};
 function handleClick(event){const e=event.target.closest('button,[data-act]');if(!e)return;const d=e.dataset;
  if(d.go){UI.editingId=d.id||null;UI.prefill=null;navigate(d.go);return}
@@ -552,6 +567,8 @@ function handleClick(event){const e=event.target.closest('button,[data-act]');if
   else if(v==='export')exportData();
   else if(v==='clear-data')clearData();
   else if(v==='breath-toggle')startBreath();
+  else if(v==='mind-toggle')startMindful();
+  else if(v==='mind-next')mindNext();
   else if(v==='imp-notyet'){UI.imp.checks++;rerender()}
   else if(v==='imp-save'){saveImpulse(UI.imp.log);navigate('home');toast('Pausa guardada no diário.')}
   else if(v==='imp-save-home'){saveImpulse(false);navigate('home');toast('Pausa guardada no diário. Bom apetite.')}
