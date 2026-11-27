@@ -1,7 +1,7 @@
 PAUSA & ESCOLHA v2.0
 
 O QUE MUDOU NA VERSÃO 2.0 (alinhada ao Guia Completo v1.0):
-- Tela inicial com três caminhos: Bateu o impulso (cinco passos), Já comecei a comer (guia de perguntas) e Acabei de ter um episódio.
+- Tela inicial com três caminhos: Bateu o impulso (cinco passos), Estou no meio de um episódio de compulsão (guia de perguntas) e Acabei de ter um episódio.
 - Meu dia: plano do dia com aviso de intervalos longos e registro (hora, o que comeu, onde e com quem, intensidade de * a ***, como estava).
 - Ferramentas: as 13 ferramentas do guia, com o capítulo de cada uma.
 - Minhas listas: atividades divididas em distração e conforto, com a pergunta "ajudou?".
